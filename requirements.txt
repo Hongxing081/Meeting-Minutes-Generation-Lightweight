@@ -3,8 +3,9 @@
 # 安装： py -m pip install -r requirements.txt
 
 # ---- 桌面壳 ----
-pywebview>=5.0,<7
-pythonnet>=3.0        # pywebview 在 Windows 上通过 .NET 承载 WebView2
+pywebview>=5.0,<7      # 网页版（app.py）需要
+pythonnet>=3.0         # pywebview 在 Windows 上通过 .NET 承载 WebView2
+# PySide6>=6.6         # 原生版（app_native.py）需要，不装则只跑网页版
 
 # ---- 音频采集 ----
 SoundCard>=0.4.2      # WASAPI loopback：录系统正在播放的声音

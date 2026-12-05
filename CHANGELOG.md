@@ -2,6 +2,25 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增
+
+- **原生界面版 `app_native.py`（PySide6）**：内存从约 460 MB 降到约 200 MB
+  - 不启 HTTP 服务，同进程直调 `server.py` 的控制函数
+  - 转写列表、AI 纪要（阶段摘要 / 重点片段缩略图）、底栏起停与生成报告
+  - 停止录制放在后台线程，收尾+出报告期间界面不卡
+  - 打包脚本 `build_exe_native.ps1`（排除 webview，不再依赖 WebView2）
+- `server.py` 抽出 `start_pipeline` / `stop_pipeline` / `regenerate_report` / `mark_highlight`，
+  HTTP 接口改为薄封装，网页版行为不变
+- 手动标记重点：抓当前会议窗口截图，写入 `manual-highlights.json`（与管线状态解耦，互不覆盖）
+- 调试开关 `MEETINGREC_DEBUG=1`：转储控件几何 + Qt 自渲染窗口快照，便于排查布局
+
+### 修复
+
+- 原生界面长中文句会把布局撑宽（QLabel word-wrap 的 minimumSizeHint 问题）→ `WrapLabel` 覆写最小尺寸
+- 滚动区最小高度会把底栏挤出窗口 → 设置垂直方向 `QSizePolicy.Ignored`
+
 ## [0.1.0] - 2026-12-04
 
 首个可分发版本。Windows 桌面端可用，已验证「开始录制 → 停止 → 出报告」全链路。

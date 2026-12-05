@@ -160,6 +160,12 @@ class Row(QFrame):
         role.setObjectName("muted")
         head.addWidget(role)
         head.addStretch(1)
+        btn = QPushButton("截图")
+        btn.setObjectName("mark")
+        btn.setFixedWidth(40)
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.clicked.connect(lambda: on_mark(seg))
+        head.addWidget(btn)
         body.addLayout(head)
 
         text = WrapLabel(seg.get("text", ""))
@@ -339,13 +345,6 @@ class MainWindow(QMainWindow):
         self.btn_reset.setToolTip("刷新显示")
         self.btn_reset.clicked.connect(lambda: self.refresh(force=True))
         foot.addWidget(self.btn_reset)
-
-        self.btn_mark = QPushButton("✂")
-        self.btn_mark.setObjectName("ghost")
-        self.btn_mark.setFixedWidth(30)
-        self.btn_mark.setToolTip("标记重点并截图（抓当前会议窗口）")
-        self.btn_mark.clicked.connect(self.mark_now)
-        foot.addWidget(self.btn_mark)
 
         self.btn_export = QPushButton("⇩")
         self.btn_export.setObjectName("ghost")
@@ -550,6 +549,49 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+def _debug_dump(win):
+    """把关键控件几何写到 captures/native-debug.log，用于排查布局问题"""
+    try:
+        lines = [f"client={win.width()}x{win.height()}"]
+        outer = win.centralWidget().layout()
+        for i in range(outer.count()):
+            it = outer.itemAt(i)
+            wd = it.widget()
+            if wd is None:
+                g = it.geometry()
+                lines.append(f"  [{i}] layout geom={g.x()},{g.y()} {g.width()}x{g.height()}")
+            else:
+                g = wd.geometry()
+                lines.append(f"  [{i}] {type(wd).__name__} geom={g.x()},{g.y()} {g.width()}x{g.height()} "
+                             f"minH={wd.minimumSizeHint().height()} visible={wd.isVisible()}")
+        rows = [win.lay_t.itemAt(i).widget() for i in range(win.lay_t.count())]
+        rows = [r for r in rows if isinstance(r, Row)]
+        lines.append(f"  rows={len(rows)}")
+        if rows:
+            r0 = rows[0]
+            lines.append(f"  row0 geom={r0.width()}x{r0.height()} minW={r0.minimumSizeHint().width()}")
+            head = r0.layout().itemAt(1).layout().itemAt(0).layout()
+            for i in range(head.count()):
+                wd = head.itemAt(i).widget()
+                if wd is not None:
+                    lines.append(f"    head[{i}] {type(wd).__name__} x={wd.x()} w={wd.width()} "
+                                 f"right={wd.x() + wd.width()} visible={wd.isVisible()} "
+                                 f"text={getattr(wd, 'text', lambda: '')()[:10]}")
+        try:
+            win.grab().save(os.path.join(paths.CAP, "native-grab.png"), "PNG")
+        except Exception:
+            pass
+        path = os.path.join(paths.CAP, "native-debug.log")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    except Exception as exc:  # noqa: BLE001
+        try:
+            with open(os.path.join(paths.CAP, "native-debug.log"), "a", encoding="utf-8") as f:
+                f.write(f"dump error: {exc}\n")
+        except Exception:
+            pass
+
+
 def main():
     os.environ.setdefault("MEETINGREC_DIR", paths.DATA_DIR)
     app = QApplication(sys.argv)
@@ -568,6 +610,8 @@ def main():
             pass
     win.show()
     win.resize(480, 600)
+    if os.environ.get("MEETINGREC_DEBUG") == "1":
+        QTimer.singleShot(3000, lambda: _debug_dump(win))
     return app.exec()
 
 

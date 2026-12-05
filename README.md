@@ -55,6 +55,30 @@ auto-captures key slides as screenshots, and generates a self-contained HTML rep
 
 细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+## 两个版本，按需选
+
+| | 网页版（默认） | 原生版（PySide6） |
+| --- | --- | --- |
+| 入口 | `app.py` | `app_native.py` |
+| 内存 | 约 **460 MB**（Python 130 + WebView2 333） | 约 **200 MB** |
+| 依赖 | pywebview + WebView2 运行时 | 仅 Qt（PySide6） |
+| 界面 | HTML/CSS（与设计稿一致） | Qt 原生控件 |
+| 功能 | 完整 | 完整（报告仍在浏览器打开） |
+
+![原生界面](docs/screenshots/09-native-ui.png)
+
+```powershell
+py app.py            # 网页版
+py app_native.py     # 原生版（内存省一半）
+```
+
+原生版不启 HTTP 服务：它直接调用 `server.py` 里的控制函数
+（`start_pipeline` / `stop_pipeline` / `regenerate_report` / `mark_highlight`），
+网页版则把这些函数包成 `/api/*` 接口，两者共用同一套录音、转写、词库、报告逻辑。
+
+排查布局问题时可加 `MEETINGREC_DEBUG=1`，程序会把关键控件几何写到
+`captures/native-debug.log`，并用 Qt 自渲染一张 `captures/native-grab.png`。
+
 ## 快速开始（源码运行）
 
 环境：**Windows 10/11** + Python **3.9+**
