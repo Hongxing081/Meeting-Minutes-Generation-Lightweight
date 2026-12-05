@@ -54,14 +54,73 @@ REPORT = os.path.join(ROOT, "tools", "report.py")
 proc = None  # 当前采集进程
 
 
+MANUAL = os.path.join(CAP, "manual-highlights.json")
+
+
 def read_state():
-    if not os.path.exists(STATE):
-        return None
+    st = None
+    if os.path.exists(STATE):
+        try:
+            with open(STATE, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            st = None
+    # 合并手工标记的重点（单独存一个文件，避免和采集管线互相覆盖）
+    if os.path.exists(MANUAL):
+        try:
+            with open(MANUAL, encoding="utf-8") as f:
+                manual = json.load(f)
+            if st is None:
+                st = {"status": "stopped", "elapsed": 0, "segments": [], "highlights": []}
+            st["highlights"] = list(st.get("highlights", [])) + list(manual)
+            st["highlights"].sort(key=lambda h: h.get("t", 0))
+        except Exception:
+            pass
+    return st
+
+
+def mark_highlight(text=""):
+    """手动标记重点：抓一张会议窗口截图，追加到 manual-highlights.json"""
+    img = None
     try:
-        with open(STATE, encoding="utf-8") as f:
-            return json.load(f)
+        paths.ensure_import_paths()
+        from capture_native import shot_process
+
+        img = shot_process("wemeetapp")
     except Exception:
-        return None
+        img = None
+
+    st = read_state() or {}
+    name = ""
+    if img is not None:
+        name = f"key-manual-{datetime.now():%H%M%S}.png"
+        try:
+            os.makedirs(CAP, exist_ok=True)
+            img.save(os.path.join(CAP, name), format="PNG")
+        except Exception:
+            name = ""
+
+    items = []
+    if os.path.exists(MANUAL):
+        try:
+            with open(MANUAL, encoding="utf-8") as f:
+                items = json.load(f)
+        except Exception:
+            items = []
+    items.append({
+        "t": round(st.get("elapsed", 0) or 0, 1),
+        "file": name,
+        "url": f"/captures/{name}" if name else "",
+        "stamp": datetime.now().strftime("%H:%M:%S"),
+        "note": (text or "手动标记")[:48],
+        "manual": True,
+    })
+    try:
+        with open(MANUAL, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False)
+    except Exception as exc:  # noqa: BLE001
+        return False, {"message": str(exc)}
+    return True, {"file": name}
 
 
 def running():
@@ -166,6 +225,69 @@ def run_tool(name, timeout=300):
     return result["ok"], result["out"], result["err"]
 
 
+def start_pipeline():
+    """启动采集管线（供 HTTP 接口与原生 UI 共用）。返回 (ok, info)"""
+    global proc
+    if running():
+        return True, {"ok": True, "running": True, "message": "已在录制中"}
+    stamp = archive_previous()
+    for junk in ("live-report.md", "report.md", "report.html"):
+        p = os.path.join(CAP, junk)
+        if os.path.exists(p):
+            os.remove(p)
+    log_path = os.path.join(CAP, "pipeline.log")
+    log = open(log_path, "a", encoding="utf-8")
+    log.write(f"\n===== 开始采集 {datetime.now():%Y-%m-%d %H:%M:%S} =====\n")
+    log.flush()
+    try:
+        proc = subprocess.Popen(
+            paths.tool_command("live_pipeline", ["--chunk", "4", "--shot-every", "12"]),
+            cwd=paths.DATA_DIR, stdout=log, stderr=subprocess.STDOUT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
+                 "MEETINGREC_DIR": paths.DATA_DIR},
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        )
+    except Exception as exc:  # noqa: BLE001
+        return False, {"ok": False, "message": f"启动失败：{exc}"}
+    return True, {"ok": True, "running": True, "pid": proc.pid, "archived": stamp}
+
+
+def stop_pipeline():
+    """停止采集 + 收尾 + 生成报告。返回 (ok, info)"""
+    global proc
+    if not running():
+        return True, {"ok": True, "running": False, "message": "当前没有在录制"}
+    try:
+        proc.terminate()
+        proc.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    proc = None
+    ok1, out1, err1 = run_tool("finalize")
+    ok2, out2, err2 = run_tool("report")
+    return ok2, {
+        "ok": ok2,
+        "running": False,
+        "finalize": out1 or err1,
+        "report": "/captures/report.html" if ok2 else None,
+        "reportLog": out2 or err2,
+        "reportPath": os.path.join(CAP, "report.html"),
+    }
+
+
+def regenerate_report():
+    ok, out, err = run_tool("report")
+    return ok, {
+        "ok": ok,
+        "report": "/captures/report.html" if ok else None,
+        "reportPath": os.path.join(CAP, "report.html"),
+        "log": out or err,
+    }
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=paths.APP_DIR, **kwargs)
@@ -225,63 +347,16 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(404, {"ok": False, "message": "unknown endpoint"})
 
     def _start(self):
-        global proc
-        if running():
-            self._json(200, {"ok": True, "running": True, "message": "已在录制中"})
-            return
-        stamp = archive_previous()
-        for junk in ("live-report.md", "report.md", "report.html"):
-            p = os.path.join(CAP, junk)
-            if os.path.exists(p):
-                os.remove(p)
-        log_path = os.path.join(CAP, "pipeline.log")
-        log = open(log_path, "a", encoding="utf-8")
-        log.write(f"\n===== 开始采集 {datetime.now():%Y-%m-%d %H:%M:%S} =====\n")
-        log.flush()
-        try:
-            proc = subprocess.Popen(
-                paths.tool_command("live_pipeline", ["--chunk", "4", "--shot-every", "12"]),
-                cwd=paths.DATA_DIR, stdout=log, stderr=subprocess.STDOUT,
-                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1",
-                     "MEETINGREC_DIR": paths.DATA_DIR},
-                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
-            )
-        except Exception as exc:  # noqa: BLE001
-            self._json(500, {"ok": False, "message": f"启动失败：{exc}"})
-            return
-        self._json(200, {"ok": True, "running": True, "pid": proc.pid, "archived": stamp})
+        _, info = start_pipeline()
+        self._json(200 if info.get('ok') else 500, info)
 
     def _stop(self):
-        global proc
-        if not running():
-            self._json(200, {"ok": True, "running": False, "message": "当前没有在录制"})
-            return
-        try:
-            proc.terminate()
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            try:
-                proc.kill()
-            except Exception:
-                pass
-        proc = None
-        ok1, out1, err1 = run_tool("finalize")
-        ok2, out2, err2 = run_tool("report")
-        self._json(200, {
-            "ok": ok2,
-            "running": False,
-            "finalize": out1 or err1,
-            "report": "/captures/report.html" if ok2 else None,
-            "reportLog": out2 or err2,
-        })
+        _, info = stop_pipeline()
+        self._json(200, info)
 
     def _report(self):
-        ok, out, err = run_tool("report")
-        self._json(200 if ok else 500, {
-            "ok": ok,
-            "report": "/captures/report.html" if ok else None,
-            "log": out or err,
-        })
+        ok, info = regenerate_report()
+        self._json(200 if ok else 500, info)
 
     # ---------- 工具 ----------
     def _json(self, code, obj):
