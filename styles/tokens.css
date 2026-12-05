@@ -1,0 +1,56 @@
+/* ============================================================
+   设计令牌 · 会议记录器插件原型
+   中性浅底 + 单一深蓝强调色；绿/橙/红仅用于状态
+   ============================================================ */
+:root {
+  /* 底色与表面 */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #fafbfd;
+  --surface-3: #f5f7fb;
+
+  /* 描边 */
+  --line: #e5e9f1;
+  --line-strong: #d6ddea;
+
+  /* 文字 */
+  --ink-900: #0e1626;
+  --ink-700: #33415c;
+  --ink-500: #6b7891;
+  --ink-400: #8d98ac;
+
+  /* 强调色（全站唯一） */
+  --accent: #014db2;
+  --accent-600: #013f92;
+  --accent-100: #e8f0fb;
+  --accent-050: #f2f6fd;
+
+  /* 状态色 */
+  --ok: #1e9e6a;
+  --ok-050: #e7f6ef;
+  --warn: #d98324;
+  --warn-050: #fdf1e3;
+  --danger: #d64545;
+  --danger-050: #fceaec;
+
+  /* 圆角 */
+  --radius-xl: 24px;
+  --radius-card: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+
+  /* 阴影 */
+  --shadow-card: 0 14px 34px rgba(1, 77, 178, 0.08), 0 2px 8px rgba(14, 22, 38, 0.05);
+  --shadow-soft: 0 8px 20px rgba(1, 77, 178, 0.06), 0 1px 3px rgba(14, 22, 38, 0.04);
+  --shadow-pop: 0 18px 44px rgba(14, 22, 38, 0.16);
+
+  /* 字体 */
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
+    monospace;
+
+  /* 动效 */
+  --ease: cubic-bezier(0.32, 0.72, 0.28, 1);
+}

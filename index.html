@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>会议记录器 · 插件界面原型</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/app.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- ================= 顶部栏 ================= -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">M</span>
+          <div class="brand-text">
+            <strong>会议记录器</strong>
+            <span>插件界面原型 · 会中 / 会后</span>
+          </div>
+        </div>
+
+        <nav class="seg" id="viewSwitch">
+          <button class="seg-btn is-on" data-view="live">会中</button>
+          <button class="seg-btn" data-view="poster">会后纪要</button>
+        </nav>
+
+        <div class="topbar-right">
+          <label class="check" title="勾选后，下次生成纪要会模拟一次失败，用于演示重试">
+            <input type="checkbox" id="failToggle" />
+            演示异常
+          </label>
+          <button class="pill pill--ghost pill--sm" id="btnExport">导出 Markdown</button>
+          <button class="pill pill--ghost pill--sm" id="btnPrint">打印 / PDF</button>
+        </div>
+      </header>
+
+      <!-- ================= 会中舞台 ================= -->
+      <main class="stage" id="viewLive">
+        <!-- 共享画面 -->
+        <section class="screen-card">
+          <div class="screen-top">
+            <div class="screen-title">
+              <span class="live-dot"></span>
+              共享画面 · <span id="slideKicker">议程</span>
+            </div>
+            <div class="screen-tools" id="slideDots"></div>
+          </div>
+
+          <div class="screen-stage" id="slideStage"></div>
+
+          <div class="screen-foot">
+            <div class="avatar-row" id="avatarRow"></div>
+            <div class="screen-clock">
+              <div class="t" id="meetingClock">00:00</div>
+              <div class="s">会议时长 · 演示时钟 ×8</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 插件侧边栏（420） -->
+        <aside class="plugin">
+          <div class="plugin-head">
+            <div>
+              <h1 id="meetingTitle">Q3「会议记录器」插件评审会</h1>
+              <p id="meetingSub">08-14 周四 · 14:00 - 15:00 · 4 位参会人</p>
+            </div>
+            <span class="rec-pill" id="recPill" data-state="idle">
+              <span class="dot"></span><span id="recText">待开始</span>
+            </span>
+          </div>
+
+          <div class="tabs" id="pluginTabs">
+            <button class="tab is-on" data-tab="transcript">
+              实时转写 <span class="tab-badge" id="segCount">0</span>
+            </button>
+            <button class="tab" data-tab="minutes">
+              AI 纪要 <span class="tab-badge" id="sumCount">0</span>
+            </button>
+          </div>
+
+          <div class="plugin-body" id="pluginBody">
+            <!-- A · 实时转写 -->
+            <section class="pane" id="paneTranscript">
+              <div class="empty" id="transcriptEmpty">
+                <div class="empty-icon">◍</div>
+                <h3>还没有转写内容</h3>
+                <p>点击「开始录制」，会议语音会按发言人分段实时出现在这里，重点句可一键截图。</p>
+                <button class="pill pill--primary pill--sm" data-action="start">开始录制</button>
+              </div>
+              <ol class="tlines" id="tlines"></ol>
+            </section>
+
+            <!-- B · AI 纪要 -->
+            <section class="pane is-hidden" id="paneMinutes">
+              <div class="section" id="minutesStateWrap"></div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>阶段摘要</h2>
+                  <span class="count" id="summaryHint">每 2 分钟自动生成</span>
+                </div>
+                <div id="summaryList"></div>              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>关键结论</h2>
+                  <span class="count" id="conclusionHint"></span>
+                </div>
+                <div id="conclusionList" class="conf-list"></div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>待办事项</h2>
+                  <span class="count" id="todoHint"></span>
+                </div>
+                <div id="todoList" class="todo-list"></div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>重点片段</h2>
+                  <span class="count" id="highlightHint"></span>
+                </div>
+                <div id="highlightList"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="plugin-foot">
+            <button class="pill pill--ghost" id="btnRecord">
+              <span id="btnRecordText">开始录制</span>
+            </button>
+            <button class="pill pill--quiet pill--icon" id="btnReset" title="重新演示">↺</button>
+            <span class="grow"></span>
+            <button class="pill pill--primary" id="btnGenerate">生成纪要</button>
+          </div>
+        </aside>
+      </main>
+
+      <!-- ================= 会后纪要详情 ================= -->
+      <main class="stage stage--poster is-hidden" id="viewPoster">
+        <div class="poster" id="posterRoot"></div>
+      </main>
+    </div>
+
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <script src="scripts/data.js" defer></script>
+    <script src="scripts/ui.js" defer></script>
+    <script src="scripts/main.js" defer></script>
+    <script src="scripts/live-client.js" defer></script>
+  </body>
+</html>

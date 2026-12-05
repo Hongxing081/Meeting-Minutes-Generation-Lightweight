@@ -1,0 +1,32 @@
+# 依赖（Windows / Python 3.9+）
+#
+# 安装： py -m pip install -r requirements.txt
+
+# ---- 桌面壳 ----
+pywebview>=5.0,<7
+pythonnet>=3.0        # pywebview 在 Windows 上通过 .NET 承载 WebView2
+
+# ---- 音频采集 ----
+SoundCard>=0.4.2      # WASAPI loopback：录系统正在播放的声音
+numpy>=1.24
+
+# ---- 语音识别（离线，无需 torch）----
+sherpa-onnx>=1.10
+# 模型需另外下载，见 README「快速开始」
+# https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+#   sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+#   → model.int8.onnx + tokens.txt 放到 .models/sensevoice/
+
+# ---- 图像处理（关键帧截图 / 报告内嵌压缩）----
+pillow>=10.0
+
+# ---- 术语纠错（拼音匹配）----
+pypinyin>=0.51
+
+
+# ============ 可选：没有 SenseVoice 模型时的后备引擎 ============
+# faster-whisper>=1.0
+#
+# 注意：ctranslate2 4.9.x 在部分 AMD 机器上会 0xC0000005 崩溃，
+# 若使用 whisper 后端请锁 4.5.0：
+# ctranslate2==4.5.0

@@ -1,0 +1,32 @@
+# 运行时数据（绝对不要提交：含真实会议录音与转写）
+captures/
+.models/
+*.wav
+
+# 打包产物
+dist/
+build/
+*.spec
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 依赖与缓存
+.pip-cache/
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# PyInstaller / 临时
+*.toc
+*.manifest

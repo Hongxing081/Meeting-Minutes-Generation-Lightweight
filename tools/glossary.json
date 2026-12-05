@@ -1,0 +1,36 @@
+{
+  "version": "2026-12-04",
+  "domain": "MEMS 光机 / 光学三维测量",
+  "note": "auto = 置信度高，报告里直接替换；suggest = 只提示不改，交人工确认（避免把对的改错）",
+  "auto": [
+    { "wrong": ["偶和器", "偶核器", "偶核气", "核酥偶核气", "藕合器"], "right": "耦合器", "note": "光耦合器", "confidence": 0.95 },
+    { "wrong": ["光业探测器", "光叶探测器"], "right": "光电探测器", "note": "photodetector", "confidence": 0.95 },
+    { "wrong": ["菲尼尔"], "right": "菲涅尔", "note": "Fresnel", "confidence": 0.95 },
+    { "wrong": ["调子器", "调制起"], "right": "调制器", "note": "电光调制器", "confidence": 0.95 },
+    { "wrong": ["载播"], "right": "载波", "note": "载波信号", "confidence": 0.95 },
+    { "wrong": ["准值", "准则器", "准植", "准值透镜"], "right": "准直", "note": "准直透镜 / 光纤准直器", "confidence": 0.9 },
+    { "wrong": ["绝对参加范围", "绝对参与范围", "绝对参量范围"], "right": "绝对测量范围", "note": "absolute measurement range", "confidence": 0.9 },
+    { "wrong": ["十纳免", "十纳米"], "right": "10纳米", "note": "单位", "confidence": 0.9 },
+    { "wrong": ["多不长", "多不堂", "多部长", "多包厂", "多不常", "多步长", "多波长方案"], "right": "多波长", "note": "multi-wavelength", "confidence": 0.92 },
+    { "wrong": ["单摩场", "单步长", "单包厂", "单波厂", "单波长设计"], "right": "单波长", "note": "single-wavelength", "confidence": 0.9 },
+    { "wrong": ["播放飞动器", "波分飞用器", "波分发用器"], "right": "波分复用器", "note": "WDM", "confidence": 0.9 },
+    { "wrong": ["波上"], "right": "波长", "note": "通道波长", "confidence": 0.88 },
+    { "wrong": ["光录", "光落", "光维", "星光路"], "right": "光路", "note": "optical path", "confidence": 0.9 },
+    { "wrong": ["表面史高侧头", "表面史高特首", "表面是高侧头", "表面侧头", "表面史高社会"], "right": "表面形貌测头", "note": "先整词归一，再看 suggest 单字规则", "confidence": 0.85 },
+    { "wrong": ["侧头", "侧口", "特首", "侧投"], "right": "测头", "note": "位移测头 / 形貌测头", "confidence": 0.85 },
+    { "wrong": ["EVM 电光"], "right": "EOM 电光", "note": "电光调制器型号名", "confidence": 0.8 }
+  ],
+  "suggest": [
+    { "wrong": ["史高"], "right": "形貌", "note": "「表面史高侧头」疑为「表面形貌测头」，但「形高」也可能是原意", "confidence": 0.6 },
+    { "wrong": ["光线"], "right": "光纤／光路", "note": "既有「两条光纤」也有「同一光路」，逐句判断，不可全局替换", "confidence": 0.5 },
+    { "wrong": ["共模传输", "规模传输", "共和常书", "中共共和传说", "共藏光", "共和状"], "right": "共模传输（共光路）", "note": "讲的是参考光与测量光走同一光路抵消环境干扰，术语可能是「共光路」", "confidence": 0.55 },
+    { "wrong": ["拆卖周期", "参卖周期"], "right": "采样周期", "note": "结合上下文疑似采样/测量周期", "confidence": 0.5 },
+    { "wrong": ["取诊"], "right": "取整", "note": "「这样取诊之后」疑为取整或折叠", "confidence": 0.45 },
+    { "wrong": ["阿多河", "阿德和赛佐", "阿德和塞佐"], "right": "（系统/型号名待确认）", "note": "疑为某型号测头或系统名", "confidence": 0.3 },
+    { "wrong": ["创访"], "right": "（上位机/采集卡待确认）", "note": "「到我们的创访去解调」", "confidence": 0.3 },
+    { "wrong": ["交钱", "交面", "交后"], "right": "焦前／焦面／焦后", "note": "被测物在焦面附近的三种位置", "confidence": 0.55 },
+    { "wrong": ["风光轮进", "风光能力", "风光轮"], "right": "分光棱镜", "note": "与固定参考镜配合分光", "confidence": 0.45 },
+    { "wrong": ["会举形", "会局透镜", "互聚透镜", "会就型"], "right": "汇聚透镜", "note": "converging lens（也可写会聚透镜）", "confidence": 0.7 },
+    { "wrong": ["都是普通话会议记录", "论文实验等术语", "普通话会议记录的"], "right": "（幻觉，建议整段删除）", "note": "模型复读了提示词，不是真实发言", "confidence": 0.9 }
+  ]
+}
