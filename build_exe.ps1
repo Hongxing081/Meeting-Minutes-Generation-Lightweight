@@ -16,7 +16,7 @@ C:\Windows\py.exe -m pip install --quiet --disable-pip-version-check pyinstaller
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 安装失败" }
 
 Write-Host "[2/4] 清理旧产物 ..."
-Remove-Item -Recurse -Force "$root\build", "$root\dist" -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force "$root\build", "$root\dist\会议记录器" -ErrorAction SilentlyContinue
 
 Write-Host "[3/4] 打包中（约 1-3 分钟）..."
 $pyArgs = @(
@@ -74,6 +74,17 @@ if (Test-Path $modelsSrc) {
   Write-Host "  模型已复制： $modelsDst"
 } else {
   Write-Warning "  未找到 .models\sensevoice，打包后需要手动放入模型，否则无法转写"
+}
+
+# 说话人分离模型（CAM++ 嵌入 + pyannote 分割）—— 与 sensevoice 是否存在无关
+$spkSrc = Join-Path $root ".models\speaker"
+if (Test-Path $spkSrc) {
+  $spkDst = Join-Path $dist ".models\speaker"
+  New-Item -ItemType Directory -Force -Path $spkDst | Out-Null
+  Copy-Item "$spkSrc\*" $spkDst -Force
+  Write-Host "  说话人模型已复制"
+} else {
+  Write-Warning "  未找到 .models\speaker，说话人分离将不可用"
 }
 
 $readme = @'

@@ -78,6 +78,17 @@ if (Test-Path $modelsSrc) {
   Write-Warning "  未找到 .models\sensevoice，打包后需手动放入模型"
 }
 
+# 说话人分离模型（CAM++ 嵌入 + pyannote 分割）
+$spkSrc = Join-Path $root ".models\speaker"
+if (Test-Path $spkSrc) {
+  $spkDst = Join-Path $dist ".models\speaker"
+  New-Item -ItemType Directory -Force -Path $spkDst | Out-Null
+  Copy-Item "$spkSrc\*" $spkDst -Force
+  Write-Host "  说话人模型已复制"
+} else {
+  Write-Warning "  未找到 .models\speaker，说话人分离将不可用"
+}
+
 $size = [math]::Round((Get-ChildItem $dist -Recurse | Measure-Object Length -Sum).Sum / 1MB, 1)
 Write-Host ""
 Write-Host "打包完成： $exe"
