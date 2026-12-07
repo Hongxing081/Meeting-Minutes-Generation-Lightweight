@@ -133,7 +133,7 @@ class Worker(QThread):
 class Row(QFrame):
     """一条转写记录"""
 
-    def __init__(self, seg, on_mark):
+    def __init__(self, seg, on_mark, speakers=None):
         super().__init__()
         self.setObjectName("row")
         lay = QHBoxLayout(self)
@@ -150,13 +150,17 @@ class Row(QFrame):
         body.setSpacing(3)
         head = QHBoxLayout()
         head.setSpacing(6)
+        spk_id = seg.get("spk") or 0
+        info = (speakers or {}).get(spk_id) or {}
+        name = info.get("name") or "会议语音"
+        color = info.get("color") or ACCENT
         dot = QLabel("●")
-        dot.setStyleSheet(f"color: {ACCENT}; font-size: 8px;")
+        dot.setStyleSheet(f"color: {color}; font-size: 8px;")
         head.addWidget(dot)
-        who = QLabel("会议语音")
+        who = QLabel(name)
         who.setObjectName("speaker")
         head.addWidget(who)
-        role = QLabel("loopback")
+        role = QLabel("发言" if spk_id else "loopback")
         role.setObjectName("muted")
         head.addWidget(role)
         head.addStretch(1)
@@ -461,9 +465,13 @@ class MainWindow(QMainWindow):
             f"时长 {fmt_time(elapsed)} · 音频来源：系统声音（loopback）" if segs
             else "音频来源：系统声音（WASAPI loopback）"
         )
-        self.lbl_chip.setText(f"实时采集中 · {len(segs)} 条转写 / {len(shots)} 张截图"
-                              if raw_status == "recording"
-                              else f"采集已结束 · {len(segs)} 条转写 / {len(shots)} 张截图")
+        spk_n = st.get("speakerCount") or 0
+        spk_part = f" / {spk_n} 个说话人" if spk_n else ""
+        self.lbl_chip.setText(
+            (f"实时采集中 · {len(segs)} 条转写 / {len(shots)} 张截图"
+             if raw_status == "recording"
+             else f"采集已结束 · {len(segs)} 条转写 / {len(shots)} 张截图") + spk_part
+        )
         self.btn_t1.setText(f"实时转写 {len(segs)}")
         self.btn_t2.setText(f"AI 纪要 {len(shots)}")
 
@@ -476,8 +484,14 @@ class MainWindow(QMainWindow):
                 self.empty_t.setAlignment(Qt.AlignCenter)
                 self.lay_t.addWidget(self.empty_t)
             else:
+                spk_map = {}
+                for item in (st.get("speakers") or []):
+                    try:
+                        spk_map[int(item.get("id"))] = item
+                    except Exception:
+                        pass
                 for s in segs[-200:]:
-                    self.lay_t.addWidget(Row(s, self.mark_shot))
+                    self.lay_t.addWidget(Row(s, self.mark_shot, spk_map))
             self.lay_t.addStretch(1)
             self.seg_count = len(segs)
 

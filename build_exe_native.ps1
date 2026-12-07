@@ -1,4 +1,4 @@
-# 打包「会议记录器 · 原生界面版」（PySide6）
+﻿# 打包「会议记录器 · 原生界面版」（PySide6）
 # 用法： powershell -NoProfile -ExecutionPolicy Bypass -File build_exe_native.ps1
 # 产物： dist\会议记录器-原生\会议记录器-原生.exe
 #

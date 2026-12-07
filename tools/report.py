@@ -51,6 +51,16 @@ segments = state.get("segments", [])
 shots = state.get("highlights", [])
 elapsed = state.get("elapsed", 0)
 
+# 说话人编号 → 名字（来自采集管线写入的 speakers）
+SPK_NAMES = {int(x.get("id", 0)): x.get("name", "") for x in (state.get("speakers") or [])}
+
+
+def spk_name(seg):
+    sid = seg.get("spk") or 0
+    if not sid:
+        return ""
+    return SPK_NAMES.get(int(sid)) or f"发言人{int(sid)}"
+
 
 def stamp(t):
     return f"{int(t // 60):02d}:{t % 60:04.1f}"
@@ -196,6 +206,7 @@ metrics = [
     ("剔除幻觉段", str(len(dropped)), "条"),
     ("自动校正", str(sum(c["count"] for c in corrections)), "处"),
     ("待确认术语", str(len(suggestions)), "组"),
+    ("说话人数", str(state.get("speakerCount") or 0), "人"),
     ("关键截图", str(len(shots)), "张"),
     ("转写字数", str(cjk), "字"),
 ]
@@ -251,7 +262,9 @@ for h in shots:
     md.append(f"![关键帧]({h['file']})\n")
 md.append("## 五、全文转写\n")
 for s in kept:
-    md.append(f"- **{stamp(s['t'])}** {s['text']}")
+    nm = spk_name(s)
+    who = f"【{nm}】" if nm else ""
+    md.append(f"- **{stamp(s['t'])}** {who}{s['text']}")
 if dropped:
     md.append("\n## 六、已剔除的幻觉段（模型复读提示词）\n")
     for s in dropped:
@@ -339,8 +352,13 @@ def history_html():
         + "</tbody></table></div>"
     )
 
+def spk_label(seg):
+    name = spk_name(seg)
+    return f'<b style="color:#014DB2">{esc(name)}</b> ' if name else ""
+
+
 full_html = "".join(
-    f'<p><code>{stamp(s["t"])}</code> {esc(s["text"])}</p>' for s in kept
+    f'<p><code>{stamp(s["t"])}</code> {spk_label(s)}{esc(s["text"])}</p>' for s in kept
 )
 
 dropped_html = ""

@@ -1003,12 +1003,20 @@
 
     /* 转写 */
     var segs = state.segments || [];
+    /* 说话人：把状态里的 speakers 注册成 UI 的发言人 */
+    (state.speakers || []).forEach(function (sp) {
+      var pid = "spk-" + sp.id;
+      var known = D.participants.some(function (p) { return p.id === pid; });
+      if (!known) {
+        D.participants.push({ id: pid, name: sp.name, role: "发言", color: sp.color });
+      }
+    });
     var rebuilt = segs.length !== S.segments.length;
     if (rebuilt) {
       S.segments = segs.map(function (x, i) {
         return {
           id: "live-" + i,
-          sp: "remote",
+          sp: x.spk ? "spk-" + x.spk : "remote",
           mt: x.t,
           text: x.text,
           vis: x.text.length,

@@ -73,6 +73,11 @@ parser.add_argument("--shot-every", type=float, default=12, help="截图间隔�
 parser.add_argument("--diff-threshold", type=float, default=4.0, help="帧差阈值")
 parser.add_argument("--process", default="wemeetapp", help="截图目标进程")
 parser.add_argument("--seconds", type=float, default=0, help="0 表示一直跑到 Ctrl+C")
+parser.add_argument("--spk-threshold", type=float, default=0.60, help="说话人聚类相似度阈值")
+parser.add_argument("--spk-merge", type=float, default=0.45, help="说话人质心合并阈值")
+parser.add_argument("--spk-max", type=int, default=6, help="最多识别几个说话人")
+parser.add_argument("--no-spk", action="store_true", help="关闭说话人识别")
+parser.add_argument("--input-wav", default="", help="用音频文件代替麦克风（离线测试用）")
 parser.add_argument("--engine", default="auto", choices=["auto", "sherpa", "whisper"],
                     help="auto：有 SenseVoice 模型就用 sherpa-onnx（快 4 倍），否则用 whisper")
 args = parser.parse_args()
@@ -167,6 +172,31 @@ if sherpa_recognizer is None:
     t0 = time.time()
     model = WhisperModel(args.model, device="cpu", compute_type="int8")
     print(f"[引擎] whisper 就绪 {time.time() - t0:.1f}s", flush=True)
+
+# ---------- 说话人识别 ----------
+speaker_id = None
+if not args.no_spk:
+    SPEAKER_DIR = os.path.join(paths.MODELS, "speaker")
+    try:
+        sys.path.insert(0, paths.TOOLS_DIR)
+        from speaker_id import SpeakerIdentifier, available as spk_available, speaker_meta
+
+        if spk_available(SPEAKER_DIR):
+            t0 = time.time()
+            speaker_id = SpeakerIdentifier(
+                SPEAKER_DIR,
+                threshold=args.spk_threshold,
+                merge_threshold=args.spk_merge,
+                max_speakers=args.spk_max,
+            )
+            state["speakers"] = speaker_meta(args.spk_max)
+            print(f"[说话人] CAM++ 就绪 {time.time() - t0:.1f}s"
+                  f"（阈值 {args.spk_threshold} / 合并 {args.spk_merge} / 上限 {args.spk_max}）", flush=True)
+        else:
+            print(f"[说话人] 未找到模型 {SPEAKER_DIR}/campplus.onnx，跳过说话人识别", flush=True)
+    except Exception as err:  # noqa: BLE001
+        print(f"[说话人] 初始化失败（{err}），跳过", flush=True)
+        speaker_id = None
 
 print("[采集] 开始，Ctrl+C 结束。", flush=True)
 
@@ -311,7 +341,38 @@ def shooter():
         print(f"[画面] 关键帧 {name}", flush=True)
 
 
-threading.Thread(target=recorder, daemon=True).start()
+if args.input_wav:
+    def file_feeder():
+        import wave as _w
+
+        _init_com()
+        try:
+            with _w.open(args.input_wav) as f:
+                sr_in = f.getframerate()
+                ch_in = f.getnchannels()
+                while recording:
+                    raw = f.readframes(int(sr_in * args.chunk))
+                    if not raw:
+                        break
+                    arr = np.frombuffer(raw, dtype="<i2").astype("float32") / 32768.0
+                    if ch_in > 1:
+                        arr = arr.reshape(-1, ch_in).mean(axis=1)
+                    # 统一到管线内部采样率，否则后面会被当成 48k 再降到 16k，音质被毁
+                    if sr_in != SR:
+                        n_out = int(len(arr) * SR / sr_in)
+                        arr = np.interp(
+                            np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr
+                        ).astype("float32")
+                    chunks.put(arr.reshape(-1, 1))
+                    time.sleep(0.02)
+        except Exception as err:  # noqa: BLE001
+            print("FILE_FEED_ERROR:", err, flush=True)
+        chunks.put(None)
+
+    print(f"[输入] 使用音频文件：{args.input_wav}", flush=True)
+    threading.Thread(target=file_feeder, daemon=True).start()
+else:
+    threading.Thread(target=recorder, daemon=True).start()
 threading.Thread(target=shooter, daemon=True).start()
 
 wav = wave.open(WAV, "wb")
@@ -334,7 +395,7 @@ try:
         if data is None:
             break
 
-        mono = np.clip(data.mean(axis=1), -1.0, 1.0)
+        mono = np.clip(np.asarray(data, dtype="float32").reshape(-1), -1.0, 1.0)
         if SR != TSR:
             n = int(len(mono) * TSR / SR)
             mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono)
@@ -386,8 +447,16 @@ try:
             if meaningful(text):
                 stamp = f"{int(elapsed // 60):02d}:{elapsed % 60:04.1f}"
                 print(f"[{stamp}] {text}  ({cost:.1f}s/{dur:.0f}s)", flush=True)
+                spk = 0
+                if speaker_id is not None:
+                    try:
+                        spk = speaker_id.identify(mono.astype("float32"))
+                        with lock:
+                            state["speakerCount"] = speaker_id.speaker_count
+                    except Exception:  # noqa: BLE001
+                        spk = 0
                 with lock:
-                    state["segments"].append({"t": round(elapsed, 1), "text": text})
+                    state["segments"].append({"t": round(elapsed, 1), "text": text, "spk": spk})
                 write_md()
         else:
             try:
